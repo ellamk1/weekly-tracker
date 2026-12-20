@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><title>calc tests</title>
+<body style="font-family:sans-serif;padding:16px"><h1>calc.js tests</h1><pre id="out"></pre>
+<script type="module">
+import * as c from '../js/calc.js';
+const out = document.getElementById('out'); let fails = 0, total = 0;
+function eq(name, got, want) { total++; const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fails++; out.textContent += (ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  got=' + JSON.stringify(got) + ' want=' + JSON.stringify(want)) + '\n'; }
+
+eq('week 1 on start', c.weekNumber('2026-11-20', '2026-11-20'), 1);
+eq('week 1 on day 6', c.weekNumber('2026-11-20', '2026-11-26'), 1);
+eq('week 2 on day 7', c.weekNumber('2026-11-20', '2026-11-27'), 2);
+eq('before start null', c.weekNumber('2026-11-20', '2026-11-19'), null);
+eq('weekRange', c.weekRange('2026-11-20', 2).from, '2026-11-27');
+eq('addDays across month', c.addDays('2026-11-28', 5), '2026-12-03');
+
+const penType = { id: 't1', totalClicks: 100, mgPerClick: null };
+const pen = { id: 'p1', number: 1, typeId: 't1' };
+const mk = (id, ts, clicks, penId = 'p1', stepId = 's1') => ({ id, ts, clicks, penId, stepId });
+const injs = [mk('a', '2026-11-20T09:00:00', 10), mk('b', '2026-11-27T09:00:00', 10)];
+eq('clicks used', c.penClicksUsed(pen, injs), 20);
+eq('clicks used with priming', c.penClicksUsed(pen, injs, 2), 24);
+eq('clicks left', c.penClicksLeft(pen, penType, injs), 80);
+eq('unknown total gives null', c.penClicksLeft(pen, { id: 't2', totalClicks: null }, injs), null);
+eq('clamped at 0', c.penClicksLeft(pen, { totalClicks: 5 }, injs), 0);
+eq('doses left', c.dosesLeft(80, 10), 8);
+eq('doses left with priming', c.dosesLeft(80, 10, 2), 6);
+eq('doses left unknown', c.dosesLeft(null, 10), null);
+eq('capacity', c.penCapacity(penType, 10), 10);
+eq('capacity unknown', c.penCapacity({ totalClicks: null }, 10), null);
+eq('mg empty when no factor', c.mgOf(10, null), null);
+eq('mg with factor', c.mgOf(10, 0.05), 0.5);
+
+const plan = [{ id: 's1', clicks: 8, count: 4 }, { id: 's2', clicks: 12, count: 4 }, { id: 's3', clicks: 16, count: null }];
+eq('step idx 0', c.stepForIndex(plan, 0).id, 's1');
+eq('step idx 3', c.stepForIndex(plan, 3).id, 's1');
+eq('step idx 4', c.stepForIndex(plan, 4).id, 's2');
+eq('step idx 99 open ended', c.stepForIndex(plan, 99).id, 's3');
+
+const state = { settings: { intervalDays: 7, startDate: '2026-11-20', startWeight: 81.5, primingClicks: 0 }, plan, injections: [mk('a', '2026-11-20T09:00:00', 8), mk('b', '2026-11-27T09:00:00', 8), mk('c', '2026-12-04T09:00:00', 8), mk('d', '2026-12-11T09:00:00', 8)], pens: [pen], penTypes: [penType], daily: { '2026-11-20': { weight: 81.5 }, '2026-12-18': { weight: 78.6 } } };
+const proj = c.projectSchedule(state, 2);
+eq('projection date', proj[0].date, '2026-12-18');
+eq('projection step moves to s2', proj[0].clicks, 12);
+eq('projection second', proj[1].date, '2026-12-25');
+eq('no projection without injections', c.projectSchedule({ ...state, injections: [] }, 2), []);
+eq('current step', c.currentStep(state).id, 's1');
+eq('doseChanges first', c.doseChanges(state).length, 1);
+eq('weights sorted', c.weightsOf(state.daily).map(p => p.y), [81.5, 78.6]);
+eq('weight on or before', c.weightOnOrBefore(state.daily, '2026-12-01'), 81.5);
+eq('bmi', Math.round(c.bmiOf(80, 170) * 10) / 10, 27.7);
+const rows = c.penRows(state);
+eq('pen row slots known capacity', rows[0].slots, 12);
+eq('pen row left', rows[0].clicksLeft, 68);
+eq('pen row doses left', rows[0].dosesLeft, 8);
+eq('pen loss', rows[0].loss, 2.9);
+eq('symptomDays', c.symptomDays({ '2026-12-01': { symptoms: { nausea: 2 } }, '2026-12-02': { symptoms: { nausea: 1, fatigue: 1 } } }, ['2026-12-01', '2026-12-02']), { nausea: 2, fatigue: 1 });
+const st2 = { ...state, pens: [pen, { id: 'p2', number: 2, typeId: 't1' }], injections: [...state.injections, mk('e', '2026-12-18T09:00:00', 12, 'p2')] };
+eq('active pen follows latest injection', c.activePen(st2).id, 'p2');
+eq('active pen falls back when last pen closed', c.activePen({ ...st2, pens: [pen, { id: 'p2', number: 2, typeId: 't1', closed: true }] }).id, 'p1');
+const next = c.nextInjection(state, new Date('2026-12-14T09:00:00').getTime());
+eq('next not late', next.late, false);
+eq('next late', c.nextInjection(state, new Date('2026-12-19T09:00:00').getTime()).late, true);
+
+out.textContent += '\n' + (fails ? fails + ' FAILED of ' + total : 'ALL ' + total + ' PASSED');
+document.title = fails ? 'FAIL' : 'PASS';
+</script></body></html>
