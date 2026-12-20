@@ -13,7 +13,7 @@ const TITLES = { home: 'מעקב GLP-1', week: 'דף שבועי', log: 'יומן
 const SUB_TITLES = { profile: 'פרופיל', history: 'השלמת היסטוריה', plan: 'תוכנית מינונים', pentypes: 'סוגי עטים', habits: 'הרגלים ותסמינים', sites: 'מקומות הזרקה' };
 
 const ACTIONS = {
-  tab: el => { ui.tab = el.dataset.tab; ui.sub = null; ui.draft = null; app.render(); window.scrollTo(0, 0); },
+  tab: el => { ui.addSymp = false; ui.tab = el.dataset.tab; ui.sub = null; ui.draft = null; app.render(); window.scrollTo(0, 0); },
   goWeek: () => { ui.tab = 'week'; app.render(); window.scrollTo(0, 0); },
   goLog: () => { ui.tab = 'log'; app.render(); },
   closeModal,
@@ -37,6 +37,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const fn = ACTIONS[el.dataset.act]; if (fn) { e.preventDefault(); fn(el, e); }
 });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'newSymp') { e.preventDefault(); ACTIONS.sympAddSave(); } });
 document.addEventListener('input', e => {
   const el = e.target; if (!(el instanceof HTMLElement)) return;
   if (el.dataset.d !== undefined && ui.draft && el.closest('#modal')) { ui.draft[el.dataset.d] = el.value; return; }

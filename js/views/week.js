@@ -30,7 +30,7 @@ export function view() {
   h += `</section>`;
 
   const sd = symptomDays(S.daily, wr.days);
-  h += `<section class="card"><h3>תסמינים השבוע</h3><div class="chips">${st.symptoms.map(s => `<span class="chip peach ${sd[s.id] ? 'on' : ''}">${esc(s.label)}${sd[s.id] ? ' · ' + sd[s.id] : ''}</span>`).join('')}</div><p class="tiny">המספר הוא ימים בשבוע. מסמנים ביומן היומי.</p></section>`;
+  h += `<section class="card"><h3>תסמינים השבוע</h3><div class="chips">${st.symptoms.map(s => `<span class="chip peach ${sd[s.id] ? 'on' : ''}">${esc(s.label)}${sd[s.id] ? ' · ' + sd[s.id] : ''}</span>`).join('')}</div><p class="tiny">המספר הוא ימים בשבוע. מסמנים ביומן היומי, ושם גם אפשר להוסיף תסמין חדש.</p></section>`;
   h += `<section class="card"><h3>הערות לשבוע</h3><textarea data-wn="${n}" placeholder="מה היה השבוע, מה כדאי לזכור…">${esc(S.weekNotes[n] || '')}</textarea></section>`;
   return h;
 }

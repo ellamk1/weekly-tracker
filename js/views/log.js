@@ -1,5 +1,5 @@
-import { get } from '../store.js';
-import { ui, app, esc, fmtD, fmtDW, todayStr, plDays, scale, numInput } from '../ui.js';
+import { get, save, uid } from '../store.js';
+import { ui, app, esc, fmtD, fmtDW, todayStr, plDays, scale, numInput, flash } from '../ui.js';
 import { num, dayDiff, injSorted, injDate, addDays, weekNumber } from '../calc.js';
 import { setDay, toggleIn, setIn, dayEntry } from '../model.js';
 
@@ -15,6 +15,7 @@ export function view() {
   <div class="grid3"><div><label class="f">מותניים</label>${numInput('data-f="waist"', e.waist, 'ס״מ', '0.5')}</div><div><label class="f">ירכיים</label>${numInput('data-f="hips"', e.hips, 'ס״מ', '0.5')}</div><div><label class="f">ירך עליונה</label>${numInput('data-f="thighs"', e.thighs, 'ס״מ', '0.5')}</div></div></section>`;
   const sy = e.symptoms || {};
   h += `<section class="card"><h3>תסמינים</h3><div class="chips">${st.symptoms.map(s => `<button class="chip peach ${sy[s.id] ? 'on' : ''}" data-act="symp" data-id="${s.id}">${esc(s.label)}</button>`).join('')}</div>
+  ${ui.addSymp ? `<div class="row" style="margin-top:10px"><input type="text" id="newSymp" placeholder="שם התסמין" maxlength="40" autocomplete="off"><button class="btn sm primary" data-act="sympAddSave">הוספה</button><button class="btn sm ghost" data-act="sympAddCancel">ביטול</button></div>` : `<div class="chips" style="margin-top:8px"><button class="chip" data-act="sympAddOpen">＋ תסמין חדש</button></div>`}
   ${st.symptoms.filter(s => sy[s.id]).map(s => `<div class="field" style="margin-top:12px"><div class="row-between"><b>${esc(s.label)}</b><span class="tiny">חומרה</span></div>${scale('sev:' + s.id, sy[s.id] === true ? null : sy[s.id], 'קל', 'חמור')}</div>`).join('')}
   ${!Object.keys(sy).length ? '<p class="tiny" style="margin-top:10px">אין תסמינים? אפשר להשאיר ריק.</p>' : ''}</section>`;
   const hb = e.habits || {};
@@ -29,6 +30,15 @@ export function view() {
 }
 export const actions = {
   logday: el => { ui.logDate = addDays(ui.logDate, +el.dataset.v); app.render(); },
+  sympAddOpen: () => { ui.addSymp = true; app.render(); document.getElementById('newSymp')?.focus(); },
+  sympAddCancel: () => { ui.addSymp = false; app.render(); },
+  sympAddSave: () => {
+    const name = (document.getElementById('newSymp')?.value || '').trim(); if (!name) { document.getElementById('newSymp')?.focus(); return; }
+    const S = get(); let sym = S.settings.symptoms.find(x => x.label === name);
+    if (!sym) { sym = { id: uid(), label: name }; S.settings.symptoms.push(sym); }
+    if (!(S.daily[ui.logDate]?.symptoms || {})[sym.id]) toggleIn(ui.logDate, 'symptoms', sym.id, 1);
+    save(); ui.addSymp = false; app.render(); flash('התסמין נוסף ונרשם להיום');
+  },
   symp: el => { toggleIn(ui.logDate, 'symptoms', el.dataset.id, 1); app.render(); },
   habitLog: el => { toggleIn(ui.logDate, 'habits', el.dataset.id, true); app.render(); },
   water: el => { const e = dayEntry(ui.logDate); setDay(ui.logDate, 'water', Math.max(0, (e.water || 0) + (+el.dataset.v)) || null); app.render(); },
